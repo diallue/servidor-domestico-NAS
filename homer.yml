@@ -1,0 +1,75 @@
+title: "Homelab NAS"
+subtitle: "Panel de servicios locales"
+header: true
+footer: false
+columns: "3"
+connectivityCheck: true
+
+defaults:
+  layout: columns
+  colorTheme: dark
+
+theme: default
+colors:
+  dark:
+    highlight-primary: "#1e293b"
+    highlight-secondary: "#0f172a"
+    highlight-hover: "#334155"
+    background: "#0b1120"
+    card-background: "#111827"
+    text: "#f1f5f9"
+    text-header: "#f8fafc"
+    text-title: "#e2e8f0"
+    text-subtitle: "#94a3b8"
+    card-shadow: rgba(0, 0, 0, 0.4)
+    link: "#38bdf8"
+    link-hover: "#7dd3fc"
+
+services:
+  - name: "Almacenamiento y NAS"
+    icon: "fas fa-hdd"
+    items:
+      - name: "FileBrowser"
+        subtitle: "Gestor web de archivos del NAS"
+        url: "http://files.home.arpa"
+        target: "_blank"
+      - name: "Syncthing"
+        subtitle: "Sincronización P2P entre equipos"
+        url: "http://sync.home.arpa"
+        target: "_blank"
+
+  - name: "Sistema y Red"
+    icon: "fas fa-server"
+    items:
+      - name: "Beszel"
+        subtitle: "Métricas de CPU, RAM y discos"
+        url: "http://monitor.home.arpa"
+        target: "_blank"
+      - name: "Dockge"
+        subtitle: "Gestión de stacks Docker"
+        url: "http://dockge.home.arpa"
+        target: "_blank"
+      - name: "Dozzle"
+        subtitle: "Logs de contenedores en vivo"
+        url: "http://logs.home.arpa"
+        target: "_blank"
+      - name: "AdGuard Home"
+        subtitle: "DNS local y bloqueo de anuncios"
+        url: "http://dns.home.arpa"
+        target: "_blank"
+
+  - name: "Utilidades y Opcionales"
+    icon: "fas fa-toolbox"
+    items:
+      - name: "IT-Tools"
+        subtitle: "Utilidades de desarrollo y redes"
+        url: "http://tools.home.arpa"
+        target: "_blank"
+      - name: "qBittorrent"
+        subtitle: "Descargas al NAS (perfil: downloads)"
+        url: "http://downloads.home.arpa"
+        target: "_blank"
+      - name: "Jellyfin"
+        subtitle: "Biblioteca multimedia (perfil: media)"
+        url: "http://media.home.arpa"
+        target: "_blank"

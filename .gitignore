@@ -1,0 +1,11 @@
+# Variables sensibles
+.env
+
+# Datos generados en ejecución y almacenamiento del NAS
+config/
+nas/
+
+# Basura del sistema operativo y logs sueltos
+.DS_Store
+Thumbs.db
+*.log

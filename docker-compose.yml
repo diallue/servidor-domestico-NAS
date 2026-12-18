@@ -1,0 +1,263 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-common: &common
+  restart: unless-stopped
+  logging: *default-logging
+
+services:
+  # ===========================================================================
+  # 1. ALMACENAMIENTO Y SINCRONIZACIÓN (NAS)
+  # ===========================================================================
+  samba:
+    <<: *common
+    image: dockurr/samba:latest
+    container_name: samba
+    mem_limit: 128m
+    environment:
+      NAME: ${SMB_SHARE_NAME}
+      USER: ${SMB_USER}
+      PASS: ${SMB_PASS}
+      UID: ${PUID}
+      GID: ${PGID}
+    ports:
+      - "445:445"
+    volumes:
+      - ${NAS_DATA_PATH}:/shared
+    networks:
+      - homelab_net
+
+  filebrowser:
+    <<: *common
+    image: filebrowser/filebrowser:latest
+    container_name: filebrowser
+    user: "${PUID}:${PGID}"
+    mem_limit: 128m
+    environment:
+      FB_DATABASE: /database/filebrowser.db
+      FB_ROOT: /srv
+      FB_PORT: 80
+    ports:
+      - "8080:80"
+    volumes:
+      - ${NAS_DATA_PATH}:/srv
+      - ${CONFIG_PATH}/filebrowser/database:/database
+    networks:
+      - homelab_net
+
+  syncthing:
+    <<: *common
+    image: lscr.io/linuxserver/syncthing:latest
+    container_name: syncthing
+    hostname: homelab-nas
+    mem_limit: 512m
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "8384:8384"
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      - "21027:21027/udp"
+    volumes:
+      - ${CONFIG_PATH}/syncthing:/config
+      - ${NAS_DATA_PATH}/sync:/data1
+    networks:
+      - homelab_net
+
+  # ===========================================================================
+  # 2. GESTIÓN, MONITORIZACIÓN Y PORTAL
+  # ===========================================================================
+  homer:
+    <<: *common
+    image: b4bz/homer:latest
+    container_name: homer
+    user: "${PUID}:${PGID}"
+    mem_limit: 32m
+    environment:
+      INIT_ASSETS: "0"
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./homer.yml:/www/assets/config.yml:ro
+    networks:
+      - homelab_net
+
+  dockge:
+    <<: *common
+    image: louislam/dockge:latest
+    container_name: dockge
+    mem_limit: 256m
+    environment:
+      DOCKGE_STACKS_DIR: /opt/stacks
+    ports:
+      - "5001:5001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CONFIG_PATH}/dockge:/app/data
+      - ${STACKS_DIR}:/opt/stacks
+    networks:
+      - homelab_net
+
+  beszel:
+    <<: *common
+    image: henrygd/beszel:latest
+    container_name: beszel
+    mem_limit: 128m
+    ports:
+      - "8090:8090"
+    volumes:
+      - ${CONFIG_PATH}/beszel/data:/beszel_data
+      - ${CONFIG_PATH}/beszel/socket:/beszel_socket
+    networks:
+      - homelab_net
+
+  beszel-agent:
+    <<: *common
+    image: henrygd/beszel-agent:latest
+    container_name: beszel-agent
+    network_mode: host
+    mem_limit: 64m
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: http://localhost:8090
+      KEY: ${BESZEL_KEY}
+      TOKEN: ${BESZEL_TOKEN}
+    volumes:
+      - ${CONFIG_PATH}/beszel/agent:/var/lib/beszel-agent
+      - ${CONFIG_PATH}/beszel/socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Descomenta en Linux para medir el disco secundario del NAS aparte:
+      # - ${NAS_DATA_PATH}/.beszel:/extra-filesystems/nas:ro
+
+  dozzle:
+    <<: *common
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    mem_limit: 64m
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+    ports:
+      - "8082:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - homelab_net
+
+  it-tools:
+    <<: *common
+    image: corentinth/it-tools:latest
+    container_name: it-tools
+    mem_limit: 64m
+    ports:
+      - "8084:80"
+    networks:
+      - homelab_net
+
+  # ===========================================================================
+  # 3. RED LOCAL: DNS + PROXY INVERSO
+  # ===========================================================================
+  adguardhome:
+    <<: *common
+    image: adguard/adguardhome:latest
+    container_name: adguardhome
+    mem_limit: 256m
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "3000:3000/tcp"   # Asistente inicial (una vez configurado usa el 8083)
+      - "8083:80/tcp"     # Panel web de administración
+    volumes:
+      - ${CONFIG_PATH}/adguard/work:/opt/adguardhome/work
+      - ${CONFIG_PATH}/adguard/conf:/opt/adguardhome/conf
+    networks:
+      - homelab_net
+
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    container_name: caddy
+    mem_limit: 64m
+    environment:
+      TZ: ${TZ}
+      LOCAL_DOMAIN: ${LOCAL_DOMAIN}
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CONFIG_PATH}/caddy/data:/data
+      - ${CONFIG_PATH}/caddy/config:/config
+    networks:
+      - homelab_net
+
+  # ===========================================================================
+  # 4. MÓDULOS OPCIONALES (0 MB DE RAM HASTA QUE ACTIVES SU PERFIL)
+  # ===========================================================================
+  tailscale:
+    <<: *common
+    profiles: ["remote"]
+    image: tailscale/tailscale:latest
+    container_name: tailscale
+    hostname: homelab-nas
+    network_mode: host
+    mem_limit: 128m
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_EXTRA_ARGS: --advertise-routes=${TS_SUBNET_ROUTES}
+      TS_USERSPACE: "false"
+    volumes:
+      - ${CONFIG_PATH}/tailscale:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+
+  qbittorrent:
+    <<: *common
+    profiles: ["downloads"]
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    mem_limit: 384m
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      WEBUI_PORT: 8085
+    ports:
+      - "8085:8085"
+      - "6881:6881"
+      - "6881:6881/udp"
+    volumes:
+      - ${CONFIG_PATH}/qbittorrent:/config
+      - ${NAS_DATA_PATH}/descargas:/downloads
+    networks:
+      - homelab_net
+
+  jellyfin:
+    <<: *common
+    profiles: ["media"]
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    mem_limit: 1024m
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "8096:8096"
+    volumes:
+      - ${CONFIG_PATH}/jellyfin:/config
+      - ${NAS_DATA_PATH}/media:/data/media:ro
+    networks:
+      - homelab_net
+
+networks:
+  homelab_net:
+    driver: bridge

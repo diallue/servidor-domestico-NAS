@@ -1,0 +1,43 @@
+{
+	auto_https off
+}
+
+http://home.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy homer:8080
+}
+
+http://files.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy filebrowser:80
+}
+
+http://sync.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy syncthing:8384
+}
+
+http://dockge.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy dockge:5001
+}
+
+http://monitor.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy beszel:8090
+}
+
+http://logs.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy dozzle:8080
+}
+
+http://tools.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy it-tools:80
+}
+
+http://dns.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy adguardhome:80
+}
+
+http://downloads.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy qbittorrent:8085
+}
+
+http://media.{$LOCAL_DOMAIN:home.arpa} {
+	reverse_proxy jellyfin:8096
+}
