@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 
-.PHONY: help up up-remote up-all down restart ps stats logs validate fmt-caddy reload-caddy update health backup
+.PHONY: help up up-remote up-all down restart ps stats logs validate fmt-caddy reload-caddy update health backup snapshots
 
 help: ## Muestra todos los comandos disponibles
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -50,3 +50,6 @@ health: ## Ejecuta el diagnóstico del servidor (opcional: HDD=/dev/sdb)
 
 backup: ## Lanza una copia manual con Restic
 	sudo ./scripts/backup.sh
+
+snapshots: ## Lista los snapshots disponibles en Restic
+	sudo ./scripts/restore.sh --list
