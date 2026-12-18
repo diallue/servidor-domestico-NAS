@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup cifrado del homelab con Restic
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/stacks/homelab/scripts/backup.sh
+Nice=19
+IOSchedulingClass=idle

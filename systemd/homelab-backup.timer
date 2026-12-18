@@ -1,0 +1,10 @@
+[Unit]
+Description=Ejecución diaria del backup del homelab con Restic
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

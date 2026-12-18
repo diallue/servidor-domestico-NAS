@@ -23,7 +23,7 @@ PGID="$(id -g "$TARGET_USER")"
 echo "==> [1/7] Actualizando paquetes e instalando utilidades base..."
 apt-get update
 apt-get install -y --no-install-recommends \
-  ca-certificates curl gnupg git ufw hdparm smartmontools restic htop jq
+  ca-certificates curl gnupg git make ufw hdparm smartmontools restic htop jq
 
 echo "==> [2/7] Instalando Docker Engine y Docker Compose plugin..."
 if ! command -v docker >/dev/null 2>&1; then
