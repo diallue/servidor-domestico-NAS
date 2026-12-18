@@ -24,7 +24,7 @@ fi
 # shellcheck source=/dev/null
 source "$ENV_FILE"
 
-if [[ $# -eq 0 || "${1:-}" == "-h" \vert{}\vert{} "${1:-}" == "--help" ]]; then
+if [[ $# -eq 0 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   usage
   exit 0
 fi
